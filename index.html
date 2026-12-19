@@ -579,8 +579,7 @@ $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'light'
 
 // Contact form: sends the inquiry straight to Hypen's inbox, then shows the thank-you page.
 // If a Web3Forms access key is set below, that service is used (fast, with error checking).
-// Otherwise FormSubmit is used via sendBeacon, which keeps delivering even after the page changes,
-// so visitors never wait on a slow server.
+// Otherwise FormSubmit is used (free, but can be slow).
 const W3F_KEY = ''; // paste the Web3Forms access key here
 const INBOX = 'gahypen@gmail.com';
 $('cform').addEventListener('submit', async e => {
@@ -603,14 +602,19 @@ $('cform').addEventListener('submit', async e => {
   };
   btn.disabled = true; out.textContent = 'Sending…';
 
-  const viaFormSubmit = () => {
-    // form-encoded body + Accept header = a "simple" request (no preflight), and keepalive lets it
-    // finish in the background after the visitor moves to the thank-you page
-    const body = new URLSearchParams({ ...fields, _subject: subject, _replyto: em, _template: 'table', _captcha: 'false' });
-    let ok = true;
-    try { fetch(`https://formsubmit.co/ajax/${INBOX}`, { method: 'POST', body, keepalive: true, headers: { 'Accept': 'application/json' } }).catch(() => {}); }
-    catch (_) { ok = false; }
-    ok ? setTimeout(done, 900) : fail();
+  const viaFormSubmit = async () => {
+    // Waits for FormSubmit to confirm delivery (it can be slow on the free plan), keeping the visitor informed.
+    const slow = setTimeout(() => { out.textContent = 'Still sending… the mail server is a bit slow, please keep this page open.'; }, 6000);
+    const slower = setTimeout(() => { out.innerHTML = `Almost there… if this takes too long, you can also email me at <a href="mailto:${INBOX}" style="color:inherit;text-decoration:underline">${INBOX}</a>.`; }, 30000);
+    try {
+      const r = await fetch(`https://formsubmit.co/ajax/${INBOX}`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ ...fields, _subject: subject, _replyto: em, _template: 'table', _captcha: 'false' }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || String(d.success) === 'false') throw new Error(d.message || 'failed');
+      done();
+    } catch (_) { fail(); }
+    finally { clearTimeout(slow); clearTimeout(slower); }
   };
 
   if (!W3F_KEY) return viaFormSubmit();
