@@ -580,7 +580,7 @@ $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'light'
 // Contact form: sends the inquiry straight to Hypen's inbox, then shows the thank-you page.
 // If a Web3Forms access key is set below, that service is used (fast, with error checking).
 // Otherwise FormSubmit is used (free, but can be slow).
-const W3F_KEY = ''; // paste the Web3Forms access key here
+const W3F_KEY = 'f8d3bb38-7561-41ac-8503-ee09a29e8234'; // Web3Forms public access key (safe to publish)
 const INBOX = 'gahypen@gmail.com';
 $('cform').addEventListener('submit', async e => {
   e.preventDefault();
