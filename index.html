@@ -590,7 +590,8 @@ $('cform').addEventListener('submit', async e => {
   if (!n || !em) { out.textContent = 'Please add your name and email.'; return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { out.textContent = 'Please check your email address.'; return; }
   if (f.querySelector('[name=_honey]').value) return; // spam bot
-  const subject = `New portfolio inquiry: ${s} (from ${n})`;
+  const stamp = new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const subject = `New portfolio inquiry from ${n}: ${s} · ${stamp}`; // unique subject so Gmail doesn't stack inquiries into one thread
   const fields = { name: n, email: em, service: s, message: m || '(no message)' };
   const done = () => {
     try { sessionStorage.setItem('hp-inquiry', JSON.stringify({ name: n, email: em, service: s, message: m })); } catch (_) {}
