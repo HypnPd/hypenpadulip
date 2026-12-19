@@ -297,6 +297,7 @@ input,select,textarea{font:16px Geist,sans-serif;color:var(--ink);background:var
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
 textarea{min-height:140px;resize:vertical}
 #sent{color:var(--acc);font-size:14px;min-height:20px;margin:0}
+#cform button[disabled]{opacity:.6;cursor:wait}
 :root[data-theme=light] #sent{color:var(--ink)}
 @media(max-width:860px){.contact,.row2{grid-template-columns:1fr}}
 </style>
@@ -316,7 +317,7 @@ textarea{min-height:140px;resize:vertical}
         </div>
         <p class="cnote">Whether you need someone to run your social media, edit your reels, design your event graphics or plan your content calendar, I'd love to hear about it.<br><br><b>Email:</b> gahypen@gmail.com</p>
       </div>
-      <form id="cform" class="reveal" novalidate>
+      <form id="cform" class="reveal" novalidate style="position:relative">
         <h3>Let's work <span>together</span></h3>
         <div class="row2">
           <label>Name<input id="f-name" name="name" required placeholder="Your name" autocomplete="name"></label>
@@ -328,6 +329,7 @@ textarea{min-height:140px;resize:vertical}
           </select>
         </label>
         <label>Tell me about your project<textarea id="f-msg" name="message" placeholder="Your brand, your goal, and where you need help"></textarea></label>
+        <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <div><button class="btn main" type="submit">Send inquiry <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M8 7h9v9"/></svg></button></div>
         <p id="sent" role="status"></p>
       </form>
@@ -574,14 +576,29 @@ const root = document.documentElement;
 try { const t = localStorage.getItem('hp-theme'); if (t) root.dataset.theme = t; } catch (e) {}
 $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('hp-theme', root.dataset.theme); } catch (e) {} };
 
-// Contact form: opens the visitor's email app with the message filled in
-$('cform').addEventListener('submit', e => {
+// Contact form: sends the inquiry straight to Hypen's inbox via FormSubmit (no email app needed)
+$('cform').addEventListener('submit', async e => {
   e.preventDefault();
   const n = $('f-name').value.trim(), em = $('f-email').value.trim(), s = $('f-service').value, m = $('f-msg').value.trim();
-  if (!n || !em) { $('sent').textContent = 'Please add your name and email.'; return; }
-  const body = `Hi Hypen,\n\n${m}\n\nService: ${s}\nName: ${n}\nEmail: ${em}`;
-  location.href = `mailto:gahypen@gmail.com?subject=${encodeURIComponent('Project inquiry: ' + s)}&body=${encodeURIComponent(body)}`;
-  $('sent').textContent = 'Your email app should open with your message. If it doesn\'t, email gahypen@gmail.com directly.';
+  const out = $('sent'), btn = e.target.querySelector('button[type=submit]');
+  if (!n || !em) { out.textContent = 'Please add your name and email.'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { out.textContent = 'Please check your email address.'; return; }
+  if (e.target.querySelector('[name=_honey]').value) return; // spam bot
+  btn.disabled = true; out.textContent = 'Sending…';
+  try {
+    const r = await fetch('https://formsubmit.co/ajax/gahypen@gmail.com', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ name: n, email: em, service: s, message: m || '(no message)',
+        _subject: `New portfolio inquiry: ${s} (from ${n})`, _replyto: em, _template: 'table', _captcha: 'false' })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || String(d.success) === 'false') throw new Error(d.message || 'failed');
+    e.target.reset();
+    out.textContent = `Thanks, ${n.split(' ')[0]}! Your message is on its way. I'll reply to ${em} within 24 hours.`;
+  } catch (err) {
+    out.innerHTML = 'Sorry, that didn\'t go through. Please email me at <a href="mailto:gahypen@gmail.com" style="color:inherit;text-decoration:underline">gahypen@gmail.com</a>.';
+  } finally { btn.disabled = false; }
 });
 
 $('yr').textContent = new Date().getFullYear();
