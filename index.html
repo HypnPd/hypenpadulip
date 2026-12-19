@@ -590,12 +590,15 @@ $('cform').addEventListener('submit', async e => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ name: n, email: em, service: s, message: m || '(no message)',
-        _subject: `New portfolio inquiry: ${s} (from ${n})`, _replyto: em, _template: 'table', _captcha: 'false' })
+        _subject: `New portfolio inquiry: ${s} (from ${n})`, _replyto: em, _template: 'table', _captcha: 'false',
+        _autoresponse: `Hi ${n.split(' ')[0]},\n\nThanks for reaching out! This is a quick note to confirm that your inquiry about "${s}" reached me. I'll read it personally and reply within 24 hours (Philippines time, GMT+8).\n\nIn the meantime, you can see my work at https://hypenpadulip.vercel.app\n\nTalk soon,\nHypen Padulip\nDigital Marketing Specialist` })
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || String(d.success) === 'false') throw new Error(d.message || 'failed');
+    try { sessionStorage.setItem('hp-inquiry', JSON.stringify({ name: n, email: em, service: s, message: m })); } catch (_) {}
     e.target.reset();
-    out.textContent = `Thanks, ${n.split(' ')[0]}! Your message is on its way. I'll reply to ${em} within 24 hours.`;
+    out.textContent = `Thanks, ${n.split(' ')[0]}! Your message is on its way…`;
+    location.href = '/thank-you.html';
   } catch (err) {
     out.innerHTML = 'Sorry, that didn\'t go through. Please email me at <a href="mailto:gahypen@gmail.com" style="color:inherit;text-decoration:underline">gahypen@gmail.com</a>.';
   } finally { btn.disabled = false; }
