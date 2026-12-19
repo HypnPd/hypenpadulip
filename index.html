@@ -604,11 +604,13 @@ $('cform').addEventListener('submit', async e => {
   btn.disabled = true; out.textContent = 'Sending…';
 
   const viaFormSubmit = () => {
+    // form-encoded body + Accept header = a "simple" request (no preflight), and keepalive lets it
+    // finish in the background after the visitor moves to the thank-you page
     const body = new URLSearchParams({ ...fields, _subject: subject, _replyto: em, _template: 'table', _captcha: 'false' });
-    let ok = false;
-    try { ok = navigator.sendBeacon && navigator.sendBeacon(`https://formsubmit.co/ajax/${INBOX}`, body); } catch (_) {}
-    if (!ok) { try { fetch(`https://formsubmit.co/ajax/${INBOX}`, { method: 'POST', body, keepalive: true, mode: 'no-cors' }); ok = true; } catch (_) {} }
-    ok ? setTimeout(done, 700) : fail();
+    let ok = true;
+    try { fetch(`https://formsubmit.co/ajax/${INBOX}`, { method: 'POST', body, keepalive: true, headers: { 'Accept': 'application/json' } }).catch(() => {}); }
+    catch (_) { ok = false; }
+    ok ? setTimeout(done, 900) : fail();
   };
 
   if (!W3F_KEY) return viaFormSubmit();
