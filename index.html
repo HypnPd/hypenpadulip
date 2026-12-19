@@ -577,32 +577,49 @@ const root = document.documentElement;
 try { const t = localStorage.getItem('hp-theme'); if (t) root.dataset.theme = t; } catch (e) {}
 $('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('hp-theme', root.dataset.theme); } catch (e) {} };
 
-// Contact form: sends the inquiry straight to Hypen's inbox via FormSubmit (no email app needed)
+// Contact form: sends the inquiry straight to Hypen's inbox, then shows the thank-you page.
+// If a Web3Forms access key is set below, that service is used (fast, with error checking).
+// Otherwise FormSubmit is used via sendBeacon, which keeps delivering even after the page changes,
+// so visitors never wait on a slow server.
+const W3F_KEY = ''; // paste the Web3Forms access key here
+const INBOX = 'gahypen@gmail.com';
 $('cform').addEventListener('submit', async e => {
   e.preventDefault();
+  const f = e.target, out = $('sent'), btn = f.querySelector('button[type=submit]');
   const n = $('f-name').value.trim(), em = $('f-email').value.trim(), s = $('f-service').value, m = $('f-msg').value.trim();
-  const out = $('sent'), btn = e.target.querySelector('button[type=submit]');
   if (!n || !em) { out.textContent = 'Please add your name and email.'; return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { out.textContent = 'Please check your email address.'; return; }
-  if (e.target.querySelector('[name=_honey]').value) return; // spam bot
-  btn.disabled = true; out.textContent = 'Sending…';
-  try {
-    const r = await fetch('https://formsubmit.co/ajax/gahypen@gmail.com', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ name: n, email: em, service: s, message: m || '(no message)',
-        _subject: `New portfolio inquiry: ${s} (from ${n})`, _replyto: em, _template: 'table', _captcha: 'false',
-        _autoresponse: `Hi ${n.split(' ')[0]},\n\nThanks for reaching out! This is a quick note to confirm that your inquiry about "${s}" reached me. I'll read it personally and reply within 24 hours (Philippines time, GMT+8).\n\nIn the meantime, you can see my work at https://hypenpadulip.vercel.app\n\nTalk soon,\nHypen Padulip\nDigital Marketing Specialist` })
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || String(d.success) === 'false') throw new Error(d.message || 'failed');
+  if (f.querySelector('[name=_honey]').value) return; // spam bot
+  const subject = `New portfolio inquiry: ${s} (from ${n})`;
+  const fields = { name: n, email: em, service: s, message: m || '(no message)' };
+  const done = () => {
     try { sessionStorage.setItem('hp-inquiry', JSON.stringify({ name: n, email: em, service: s, message: m })); } catch (_) {}
-    e.target.reset();
-    out.textContent = `Thanks, ${n.split(' ')[0]}! Your message is on its way…`;
-    location.href = '/thank-you.html';
-  } catch (err) {
-    out.innerHTML = 'Sorry, that didn\'t go through. Please email me at <a href="mailto:gahypen@gmail.com" style="color:inherit;text-decoration:underline">gahypen@gmail.com</a>.';
-  } finally { btn.disabled = false; }
+    f.reset(); location.href = '/thank-you.html';
+  };
+  const fail = () => {
+    btn.disabled = false;
+    out.innerHTML = `Sorry, that didn't go through. Please email me at <a href="mailto:${INBOX}" style="color:inherit;text-decoration:underline">${INBOX}</a>.`;
+  };
+  btn.disabled = true; out.textContent = 'Sending…';
+
+  const viaFormSubmit = () => {
+    const body = new URLSearchParams({ ...fields, _subject: subject, _replyto: em, _template: 'table', _captcha: 'false' });
+    let ok = false;
+    try { ok = navigator.sendBeacon && navigator.sendBeacon(`https://formsubmit.co/ajax/${INBOX}`, body); } catch (_) {}
+    if (!ok) { try { fetch(`https://formsubmit.co/ajax/${INBOX}`, { method: 'POST', body, keepalive: true, mode: 'no-cors' }); ok = true; } catch (_) {} }
+    ok ? setTimeout(done, 700) : fail();
+  };
+
+  if (!W3F_KEY) return viaFormSubmit();
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', signal: ac.signal,
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ access_key: W3F_KEY, subject, from_name: 'Hypen Padulip portfolio', replyto: em, ...fields }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.success === false) throw new Error(d.message || 'failed');
+    done();
+  } catch (err) { viaFormSubmit(); } finally { clearTimeout(timer); }
 });
 
 $('yr').textContent = new Date().getFullYear();
