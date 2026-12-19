@@ -228,8 +228,8 @@ img,video{display:block;max-width:100%}
 
 <style>
 .about{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
-.about .pic{border-radius:24px;overflow:hidden;aspect-ratio:9/8;background:#111}
-.about .pic img{width:100%;height:100%;object-fit:cover;object-position:center 30%;transition:transform 1.2s}
+.about .pic{border-radius:24px;overflow:hidden;aspect-ratio:4/5;max-width:520px;width:100%;justify-self:center;background:#111}
+.about .pic img{width:100%;height:100%;object-fit:cover;object-position:center;transition:transform 1.2s}
 .about .pic:hover img{transform:scale(1.03)}
 .about p{color:var(--mute);font-size:17px}
 .about p b{color:var(--ink)}
@@ -256,11 +256,10 @@ img,video{display:block;max-width:100%}
 
 <style>
 .logos{display:grid;gap:16px;margin-bottom:70px}
-.logo-tile{flex:none;width:76px;height:76px;border-radius:20px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
-.logo-tile img{width:34px;height:34px}
-:root:not([data-theme=light]) .logo-tile img{filter:invert(1)}
-.logo-tile b{font-size:24px;font-weight:800;color:var(--acc)}
-:root[data-theme=light] .logo-tile b{color:var(--ink)}
+.logo-tile{flex:none;width:76px;height:76px;border-radius:20px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .25s}
+.logo-tile:hover{transform:translateY(-4px) scale(1.05)}
+.logo-tile img{width:40px;height:40px;object-fit:contain}
+.logo-tile b{font-size:24px;font-weight:800;color:#0a0a0a}
 .tcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 50px}
 .tcol h4{margin:0 0 18px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:10px}
 .tcol h4::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc)}
@@ -483,12 +482,14 @@ const roles = [
   'Built my own portfolio site, now coded and hosted on Vercel']}
 ];
 
+const CC = 'https://sf16-web-tos-buz.capcutstatic.com/obj/capcut-web-buz-sg/common/images/lv_web-2.ico';
+const TW = 'https://cdn.prod.website-files.com/601a133a769fa8f8d45d95ba/605b4402bf39498b2712ad9f_logo.png';
 const tools = [
- {h:'Content & design', list:[['CapCut','Reel editing, captions, beat-sync',''],['Canva Pro','Flyers, posters, posts, Brand Kit','canva']]},
- {h:'Planning & ops', list:[['Notion','Content calendars and project tracking','notion'],['Microsoft Excel','Program tracking and data workbooks',''],['Slack','Team communication','slack'],['Teachworks','Student and instructor scheduling','']]},
- {h:'Social & analytics', list:[['Instagram','Reels, stories, Insights','instagram'],['TikTok','Short-form video, TikTok Studio analytics','tiktok']]},
- {h:'AI assistants', list:[['Claude','Ideas, captions, briefs, proofreading','claude'],['ChatGPT','Research and drafting','openai']]},
- {h:'Web', list:[['Framer','No-code website design','framer'],['Vercel','Website hosting','vercel']]}
+ {h:'Content & design', list:[['CapCut','Reel editing, captions, beat-sync',CC],['Canva Pro','Flyers, posters, posts, Brand Kit','logos/canva.svg']]},
+ {h:'Planning & ops', list:[['Notion','Content calendars and project tracking','logos/notion.svg'],['Microsoft Excel','Program tracking and data workbooks','logos/excel.svg'],['Slack','Team communication','logos/slack.svg'],['Teachworks','Student and instructor scheduling',TW]]},
+ {h:'Social & analytics', list:[['Instagram','Reels, stories, Insights','logos/instagram.svg'],['TikTok','Short-form video, TikTok Studio analytics','logos/tiktok.svg']]},
+ {h:'AI assistants', list:[['Claude','Ideas, captions, briefs, proofreading','logos/claude.svg'],['ChatGPT','Research and drafting','logos/chatgpt.svg']]},
+ {h:'Web', list:[['Framer','No-code website design','logos/framer.svg'],['Vercel','Website hosting','logos/vercel.svg']]}
 ];
 
 const $ = id => document.getElementById(id);
@@ -520,7 +521,7 @@ $('roles').innerHTML = roles.map(r => `<div class="role reveal"><div class="no">
 // Tools
 const allTools = tools.flatMap(t => t.list);
 $('tcount').textContent = allTools.length;
-const tile = ([n,,s]) => `<div class="logo-tile" title="${n}">${s ? `<img src="https://cdn.jsdelivr.net/npm/simple-icons@13.21.0/icons/${s}.svg" alt="${n}" loading="lazy" onerror="this.outerHTML='<b>${n[0]}</b>'">` : `<b>${n[0]}</b>`}</div>`;
+const tile = ([n,,s]) => `<div class="logo-tile" title="${n}">${s ? `<img src="${s}" alt="${n}" loading="lazy" onerror="this.outerHTML='<b>${n[0]}</b>'">` : `<b>${n[0]}</b>`}</div>`;
 const half = Math.ceil(allTools.length/2);
 const row = list => { const h = [...list, ...list, ...list].map(tile).join(''); return h + h; };
 $('logos1').innerHTML = row(allTools.slice(0,half));
